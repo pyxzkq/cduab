@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>e路同行 - 金融+AI一站式旅行规划智能平台</title>
+    <!-- 引入 React 核心库 -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- 引入 Babel 用于解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide 图标 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up { animation: fade-in-up 0.6s ease-out forwards; }
+        .glass { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); }
+        html { scroll-behavior: smooth; }
+        .carousel-shadow { box-shadow: inset 0 0 100px rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans antialiased text-gray-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- 图标组件封装 ---
+        const Icon = ({ name, size = 24, className = "" }) => {
+            const ref = useRef(null);
+            useEffect(() => {
+                if (ref.current) {
+                    ref.current.innerHTML = lucide.createIcons({
+                        icons: { [name]: lucide.icons[name] },
+                        attrs: { strokeWidth: 2, width: size, height: size }
+                    });
+                    const svg = ref.current.querySelector('svg');
+                    if (svg) svg.setAttribute('class', className);
+                }
+            }, [name, size, className]);
+            return <span ref={ref} className="inline-block"></span>;
+        };
+
+        // --- 核心组件 ---
+
+        const Navbar = ({ activeTab, setActiveTab }) => {
+            const [scrolled, setScrolled] = useState(false);
+            const [isOpen, setIsOpen] = useState(false);
+
+            useEffect(() => {
+                const handleScroll = () => setScrolled(window.scrollY > 20);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const navLinks = [
+                { name: '首页', id: 'home' },
+                { name: '智能规划', id: 'planner' },
+                { name: '关于团队', id: 'team' }
+            ];
+
+            return (
+                <nav className={`fixed w-full z-50 transition-all duration-300 ${scrolled ? 'bg-white shadow-md py-2' : 'bg-transparent py-4'}`}>
+                    <div className="max-w-7xl mx-auto px-4 flex justify-between items-center">
+                        <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActiveTab('home')}>
+                            <div className="bg-blue-600 p-2 rounded-lg shadow-lg">
+                                <Icon name="Plane" size={20} className="text-white" />
+                            </div>
+                            <span className={`font-bold text-xl ${scrolled ? 'text-gray-900' : 'text-white drop-shadow-md'}`}>e路同行</span>
+                        </div>
+                        
+                        <div className="hidden md:flex items-center gap-6">
+                            {navLinks.map(link => (
+                                <button 
+                                    key={link.id}
+                                    onClick={() => setActiveTab(link.id)}
+                                    className={`font-medium transition-colors ${scrolled ? 'text-gray-600 hover:text-blue-600' : 'text-white hover:text-blue-200'} ${activeTab === link.id ? 'underline decoration-2 underline-offset-8' : ''}`}
+                                >
+                                    {link.name}
+                                </button>
+                            ))}
+                            <button className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-full font-bold shadow-lg hover:scale-105 transition-all active:scale-95">
+                                立即登录
+                            </button>
+                        </div>
+
+                        <button className="md:hidden text-white" onClick={() => setIsOpen(!isOpen)}>
+                            <Icon name={isOpen ? 'X' : 'Menu'} className={scrolled ? 'text-gray-900' : 'text-white'} />
+                        </button>
+                    </div>
+                    {isOpen && (
+                        <div className="md:hidden bg-white p-4 space-y-4 shadow-xl border-t border-gray-100 absolute w-full animate-fade-in-up">
+                            {navLinks.map(link => (
+                                <button key={link.id} onClick={() => {setActiveTab(link.id); setIsOpen(false)}} className="block w-full text-left text-gray-700 font-bold">{link.name}</button>
+                            ))}
+                        </div>
+                    )}
+                </nav>
+            );
+        };
+
+        const HeroCarousel = ({ onStart }) => {
+            const [current, setCurrent] = useState(0);
+            const slides = [
+                { img: "https://images.unsplash.com/photo-1506012787146-f92b2d7d6d96?q=80&w=2000", title: "金融+AI，让旅行更智慧", desc: "中国工商银行专属存款服务，闲置资金自动增值。" },
+                { img: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2000", title: "一键生成专属攻略", desc: "输入目的地与预算，AI 实时对比全网价格与路线。" },
+                { img: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=2000", title: "全程消费智能监督", desc: "拒绝超支，智能调整计划，保障您的出行无忧。" }
+            ];
+
+            useEffect(() => {
+                const timer = setInterval(() => setCurrent(s => (s + 1) % slides.length), 5000);
+                return () => clearInterval(timer);
+            }, []);
+
+            return (
+                <div className="relative h-[85vh] w-full overflow-hidden">
+                    {slides.map((s, i) => (
+                        <div key={i} className={`absolute inset-0 transition-opacity duration-1000 ${i === current ? 'opacity-100' : 'opacity-0'}`}>
+                            <div className="absolute inset-0 bg-black/40 z-10 carousel-shadow"></div>
+                            <img src={s.img} className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-white px-4">
+                                <h1 className="text-4xl md:text-6xl font-extrabold mb-6 text-center drop-shadow-xl animate-fade-in-up">{s.title}</h1>
+                                <p className="text-lg md:text-xl mb-10 text-center max-w-2xl font-light opacity-90">{s.desc}</p>
+                                <button onClick={onStart} className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 rounded-full text-xl font-bold shadow-2xl transition-all hover:scale-110 active:scale-95 flex items-center gap-2">
+                                    开始智能规划 <Icon name="ArrowRight" />
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                    <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex gap-2">
+                        {slides.map((_, i) => (
+                            <div key={i} className={`w-3 h-3 rounded-full transition-all ${i === current ? 'bg-white w-8' : 'bg-white/50'}`}></div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const Planner = () => {
+            const [step, setStep] = useState(1);
+            const [loading, setLoading] = useState(false);
+            const [data, setData] = useState({ destination: '', budget: '', days: 3 });
+            const [result, setResult] = useState(null);
+
+            const generate = () => {
+                if (!data.destination || !data.budget) return alert("请填写目的地和预算");
+                setLoading(true);
+                setTimeout(() => {
+                    setResult({
+                        interest: (data.budget * 0.025 * (data.days / 365)).toFixed(2),
+                        plans: [
+                            { time: '上午', act: `打卡${data.destination}标志性景点` },
+                            { time: '下午', act: `体验当地特色文化与美食` },
+                            { time: '晚上', act: `入住AI为您优选的性价比酒店` }
+                        ]
+                    });
+                    setLoading(false);
+                    setStep(2);
+                }, 2000);
+            };
+
+            return (
+                <div className="py-20 px-4 bg-gray-50 min-h-[600px]">
+                    <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
+                        <div className="bg-blue-600 p-8 text-white">
+                            <h2 className="text-2xl font-bold flex items-center gap-2">
+                                <Icon name="BrainCircuit" /> AI 智能规划助手
+                            </h2>
+                        </div>
+                        <div className="p-8">
+                            {loading ? (
+                                <div className="text-center py-20">
+                                    <div className="animate-spin inline-block w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full mb-4"></div>
+                                    <p className="text-gray-600 font-bold">AI 正在根据您的预算生成最优路线...</p>
+                                </div>
+                            ) : step === 1 ? (
+                                <div className="grid gap-6">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="space-y-2">
+                                            <label className="font-bold text-sm">目的地</label>
+                                            <input type="text" placeholder="例如：三亚" className="w-full p-4 bg-gray-50 border rounded-xl" value={data.destination} onChange={e => setData({...data, destination: e.target.value})} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="font-bold text-sm">总预算 (元)</label>
+                                            <input type="number" placeholder="例如：5000" className="w-full p-4 bg-gray-50 border rounded-xl" value={data.budget} onChange={e => setData({...data, budget: e.target.value})} />
+                                        </div>
+                                    </div>
+                                    <button onClick={generate} className="bg-gray-900 text-white p-4 rounded-xl font-bold text-lg hover:bg-gray-800 transition-all">生成我的专属攻略</button>
+                                </div>
+                            ) : (
+                                <div className="space-y-8 animate-fade-in-up">
+                                    <div className="bg-blue-900 text-white p-8 rounded-2xl flex justify-between items-center">
+                                        <div>
+                                            <p className="text-blue-200">预计理财收益</p>
+                                            <h3 className="text-4xl font-bold">+ ¥{result.interest} <span className="text-sm font-normal">元</span></h3>
+                                        </div>
+                                        <Icon name="PiggyBank" size={48} className="text-yellow-400" />
+                                    </div>
+                                    <div className="space-y-4">
+                                        <h3 className="text-xl font-bold border-l-4 border-blue-600 pl-3">每日核心行程 (AI 生成)</h3>
+                                        {result.plans.map((p, i) => (
+                                            <div key={i} className="flex gap-4 p-4 bg-gray-50 rounded-xl border">
+                                                <span className="font-bold text-blue-600 whitespace-nowrap">{p.time}</span>
+                                                <p className="text-gray-700">{p.act}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <button onClick={() => setStep(1)} className="text-blue-600 font-bold">重新规划</button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Team = () => {
+            const members = [
+                { name: '王绍坤', role: '队长', major: '金融学院' },
+                { name: '冯烨敏', role: '核心成员', major: '经济学院' },
+                { name: '王群', role: '技术支持', major: '计算机与人工智能学院' }
+            ];
+            return (
+                <section className="py-20 bg-white">
+                    <div className="max-w-7xl mx-auto px-4 text-center">
+                        <h2 className="text-3xl font-bold mb-12">关于团队</h2>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+                            {members.map(m => (
+                                <div key={m.name} className="p-8 border rounded-3xl hover:shadow-xl transition-all">
+                                    <div className="w-20 h-20 bg-blue-50 rounded-full mx-auto mb-4 flex items-center justify-center">
+                                        <Icon name="Users" size={32} className="text-blue-600" />
+                                    </div>
+                                    <h4 className="font-bold text-xl">{m.name}</h4>
+                                    <p className="text-blue-600 text-sm mt-2 font-bold uppercase tracking-widest">{m.role}</p>
+                                    <p className="text-gray-500 text-sm mt-1">{m.major}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Footer = () => (
+            <footer className="bg-gray-900 text-white py-12 text-center">
+                <p>&copy; 2024 e路同行团队 - 南京财经大学. All rights reserved.</p>
+            </footer>
+        );
+
+        const App = () => {
+            const [tab, setTab] = useState('home');
+            const [showTop, setShowTop] = useState(false);
+
+            useEffect(() => {
+                const check = () => setShowTop(window.scrollY > 400);
+                window.addEventListener('scroll', check);
+                return () => window.removeEventListener('scroll', check);
+            }, []);
+
+            return (
+                <div>
+                    <Navbar activeTab={tab} setActiveTab={setTab} />
+                    {tab === 'home' && (
+                        <>
+                            <HeroCarousel onStart={() => setTab('planner')} />
+                            <section className="py-20 bg-white">
+                                <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-12">
+                                    <div className="text-center p-8 bg-blue-50 rounded-3xl">
+                                        <Icon name="Globe" size={48} className="text-blue-600 mb-6" />
+                                        <h3 className="text-xl font-bold mb-4">全球覆盖</h3>
+                                        <p className="text-gray-600">整合全球数百万家酒店与航班信息，实时对比价格。</p>
+                                    </div>
+                                    <div className="text-center p-8 bg-orange-50 rounded-3xl">
+                                        <Icon name="ShieldCheck" size={48} className="text-orange-500 mb-6" />
+                                        <h3 className="text-xl font-bold mb-4">金融保障</h3>
+                                        <p className="text-gray-600">工商银行支付对接，银行级加密，保障资金安全。</p>
+                                    </div>
+                                    <div className="text-center p-8 bg-teal-50 rounded-3xl">
+                                        <Icon name="Smartphone" size={48} className="text-teal-600 mb-6" />
+                                        <h3 className="text-xl font-bold mb-4">一站式支付</h3>
+                                        <p className="text-gray-600">无需切换 App，在 e路同行内即可完成全程订购。</p>
+                                    </div>
+                                </div>
+                            </section>
+                            <Team />
+                        </>
+                    )}
+                    {tab === 'planner' && <Planner />}
+                    {tab === 'team' && <Team />}
+                    <Footer />
+                    {showTop && (
+                        <button onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})} className="fixed bottom-8 right-8 bg-blue-600 text-white p-3 rounded-full shadow-2xl hover:scale-110 transition-all z-50">
+                            <Icon name="ArrowUp" />
+                        </button>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
